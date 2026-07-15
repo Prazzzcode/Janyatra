@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --primary: #1E88E5;
+  --primary-dark: #1565C0;
+}
+
+body {
+  @apply bg-gray-50 text-gray-900;
+}
+
+.maplibregl-map {
+  @apply rounded-lg;
+}
+
+.custom-marker {
+  @apply w-8 h-8 rounded-full border-2 border-white shadow-lg flex items-center justify-center text-white text-xs font-bold;
+}
+
+.sos-marker {
+  @apply w-10 h-10 rounded-full border-2 border-white shadow-lg flex items-center justify-center animate-pulse bg-red-500;
+}

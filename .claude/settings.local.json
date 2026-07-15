@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(firebase --version)",
+      "Bash(timeout 30 firebase projects:list)",
+      "Bash(pkill -f mock_validator.py)",
+      "Bash(pkill -f settlement_worker.py)",
+      "Bash(pkill -9 -f \"settlement_worker.py\")",
+      "Bash(pkill -9 -f \"mock_validator.py\")",
+      "Bash(sed -i \"s|import '../../../core/services/qr_ticket_service.dart';|import '../../../core/providers/locale_provider.dart';\\\\nimport '../../../core/services/qr_ticket_service.dart';|\" lib/features/settings/screens/settings_screen.dart)",
+      "Bash(sed -i \"/^  String _language = 'ne';$/d\" lib/features/settings/screens/settings_screen.dart)",
+      "Bash(sed -i \"s|import '../../../core/providers/locale_provider.dart';|import '../../../core/providers/locale_provider.dart';\\\\nimport '../../auth/providers/auth_provider.dart';|\" lib/features/settings/screens/settings_screen.dart)",
+      "Bash(sed -i \"s|onTap: \\(\\) => context.go\\('/profile'\\),|onTap: \\(\\) {}, // TODO: no /profile route yet|\" lib/features/settings/screens/settings_screen.dart)",
+      "Bash(sed -i \"s|onTap: \\(\\) => context.go\\('/cards'\\),|onTap: \\(\\) {}, // TODO: no /cards route yet|\" lib/features/settings/screens/settings_screen.dart)",
+      "Bash(sed -i \"s|import '../../../core/utils/formatters.dart';|import '../../../core/providers/locale_provider.dart';\\\\nimport '../../../core/utils/formatters.dart';|\" lib/features/dashboard/dashboard_screen.dart)",
+      "Bash(flutter analyze *)",
+      "Bash(flutter test *)",
+      "Bash(python3 -)",
+      "Bash(sed -i 's|<title>janyatra</title>|<title>Janyatra</title>|' web/index.html)",
+      "Bash(sed -i 's|content=\"janyatra\"|content=\"Janyatra\"|' web/index.html)",
+      "Bash(sed -i 's|\"name\": \"janyatra\"|\"name\": \"Janyatra\"|; s|\"short_name\": \"janyatra\"|\"short_name\": \"Janyatra\"|' web/manifest.json)",
+      "Bash(flutter build *)",
+      "Bash(rm -f *.tsbuildinfo)",
+      "Bash(npx tsc *)",
+      "Bash(./.venv/bin/python -u mock_validator.py)",
+      "Bash(pkill -9 -f mock_validator.py)",
+      "Bash(ps -eo args)",
+      "Bash(npm run *)"
+    ]
+  }
+}

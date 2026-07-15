@@ -1,0 +1,59 @@
+# Flutter
+flutter_app/.dart_tool/
+flutter_app/.flutter-plugins
+flutter_app/.flutter-plugins-dependencies
+flutter_app/.packages
+flutter_app/build/
+flutter_app/coverage/
+flutter_app/*.log
+flutter_app/.pub-cache/
+
+# Flutter Web
+flutter_app/web/*.js
+flutter_app/web/*.map
+
+# Operator Dashboard
+operator_dashboard/node_modules/
+operator_dashboard/dist/
+operator_dashboard/.vite/
+operator_dashboard/*.log
+operator_dashboard/.env.local
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+
+# Functions
+functions/node_modules/
+functions/lib/
+functions/.tsbuildinfo
+
+# Firmware
+firmware/.pio/
+firmware/.vscode/
+firmware/*.bin
+firmware/*.elf
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Secrets - NEVER COMMIT
+**/serviceAccountKey.json
+**/google-services.json
+**/GoogleService-Info.plist
+**/firebase_config.dart
+**/.env
+**/.env.local
+
+# Generated
+flutter_app/lib/core/config/firebase_config.dart
+flutter_app/lib/generated/
+operator_dashboard/src/firebase-config.ts

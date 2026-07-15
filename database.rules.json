@@ -1,0 +1,76 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        // Crew may read a cardholder record: a conductor checking a card must
+        // see who holds it and whether they can pay. /crew is keyed by phone,
+        // which is exactly what the auth token carries.
+        ".read": "$uid === auth.uid || root.child('crew').child(auth.token.phone_number.replace('+977', '')).exists()",
+        ".write": "$uid === auth.uid"
+      }
+    },
+    "cards": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "buses": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".indexOn": ["status"]
+    },
+    "trips": {
+      // The dashboard queries /trips as a whole, so the read must be granted
+      // here; a per-$tripId read does not satisfy a query on the parent.
+      ".read": "auth != null",
+      ".indexOn": ["userId", "cardUid", "createdAt", "status", "busId"],
+      "$tripId": {
+        ".write": "auth != null"
+      }
+    },
+    "stops": {
+      ".read": "auth != null"
+    },
+    "routes": {
+      ".read": "auth != null"
+    },
+    "validators": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "operators": {
+      "$uid": {
+        ".read": "$uid === auth.uid",
+        ".write": "$uid === auth.uid"
+      }
+    },
+    "crew": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "kyc": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "shifts": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      ".indexOn": ["crewPhone", "busId", "startedAt"]
+    },
+    "alerts": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "sos": {
+        ".indexOn": ["timestamp"]
+      },
+      "fraud": {
+        ".indexOn": ["timestamp"]
+      },
+      "incidents": {
+        ".indexOn": ["timestamp"]
+      },
+      "complaints": {
+        ".indexOn": ["timestamp", "urgent"]
+      }
+    }
+  }
+}
