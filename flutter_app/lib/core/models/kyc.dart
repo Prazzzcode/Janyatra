@@ -88,6 +88,15 @@ abstract class KycRecord with _$KycRecord {
     required String uid,
     required String fullName,
     @NullableTimestampConverter() DateTime? dob,
+    String? gender,
+    String? occupation,
+    // Address. Captured and stored, but — like the ID — not verified against a
+    // registry in this build; that is a labelled production step.
+    String? province,
+    String? district,
+    String? municipality,
+    int? ward,
+    String? tole,
     required IdDocumentType documentType,
     required String documentNumber,
     String? institution,
@@ -102,3 +111,16 @@ abstract class KycRecord with _$KycRecord {
   factory KycRecord.fromJson(Map<String, dynamic> json) =>
       _$KycRecordFromJson(json);
 }
+
+/// Nepal's seven provinces, for the address step's dropdown.
+const nepalProvinces = <String>[
+  'Koshi',
+  'Madhesh',
+  'Bagmati',
+  'Gandaki',
+  'Lumbini',
+  'Karnali',
+  'Sudurpashchim',
+];
+
+const genderOptions = <String>['Male', 'Female', 'Other'];

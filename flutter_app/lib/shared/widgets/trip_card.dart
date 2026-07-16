@@ -4,6 +4,9 @@ import '../../core/models/trip.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 
+/// The compact trip row from the design: a status-tinted icon square, the
+/// "From → To" line with its time, the fare on the right, and a thin status
+/// footer.
 class TripCard extends StatelessWidget {
   final Trip trip;
   final bool isNe;
@@ -20,112 +23,92 @@ class TripCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brand = context.brand;
     final tapOut = trip.tapOut;
     final status = _StatusStyle.of(context, trip.status);
+    final to = tapOut == null ? '…' : _name(tapOut);
 
-    return Card(
-      clipBehavior: Clip.antiAlias,
+    return Material(
+      color: brand.surface,
+      borderRadius: BorderRadius.circular(AppRadius.md),
       child: InkWell(
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.md),
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppRadius.md),
+            border: Border.all(color: brand.outline),
+          ),
+          padding: const EdgeInsets.all(AppSpacing.md - 2),
           child: Column(
             children: [
               Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(10),
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
-                      color: status.color.withValues(alpha: 0.12),
+                      color: status.color.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(AppRadius.sm),
                     ),
-                    child: Icon(status.icon, size: 20, color: status.color),
+                    child: Icon(Icons.directions_bus_rounded,
+                        size: 20, color: status.color),
                   ),
-                  const SizedBox(width: AppSpacing.md),
+                  const SizedBox(width: AppSpacing.sm + 2),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _name(trip.tapIn),
-                          style: context.text.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w600),
+                          '${_name(trip.tapIn)} → $to',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: context.text.bodyLarge?.copyWith(
+                            fontWeight: FontWeight.w600,
+                            color: brand.bright,
+                          ),
                         ),
                         const SizedBox(height: 2),
-                        Row(
-                          children: [
-                            Icon(Icons.arrow_downward_rounded,
-                                size: 13,
-                                color: context.colors.onSurfaceVariant),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                // An active trip has no tap-out yet; saying so
-                                // beats rendering a blank line.
-                                tapOut == null
-                                    ? context.l10n.tapOutToEndTrip
-                                    : _name(tapOut),
-                                style: context.text.bodySmall?.copyWith(
-                                  color: context.colors.onSurfaceVariant,
-                                ),
-                              ),
-                            ),
-                          ],
+                        Text(
+                          formatDateTime(context, trip.createdAt),
+                          style: context.text.bodySmall
+                              ?.copyWith(color: brand.muted),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(width: AppSpacing.sm),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        trip.fare == null
-                            ? '—'
-                            : formatCurrency(context, trip.fare!),
-                        style: context.text.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: context.colors.onSurface,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        formatTime(trip.createdAt),
-                        style: context.text.bodySmall?.copyWith(
-                          color: context.colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    trip.fare == null
+                        ? 'रु —'
+                        : '−रु ${trip.fare!.toStringAsFixed(0)}',
+                    style: context.text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                      color: brand.bright,
+                    ),
                   ),
                 ],
               ),
-              const SizedBox(height: AppSpacing.md),
-              const Divider(),
+              const SizedBox(height: AppSpacing.sm + 2),
+              Container(height: 1, color: brand.outline),
               const SizedBox(height: AppSpacing.sm),
               Row(
                 children: [
-                  Expanded(
-                    child: _Chip(
-                      icon: Icons.straighten_rounded,
-                      label: trip.distanceKm == null
-                          ? '—'
-                          : formatDistance(trip.distanceKm!),
-                    ),
-                  ),
-                  Expanded(
-                    child: _Chip(
-                      icon: Icons.calendar_today_rounded,
-                      label: formatDateTime(context, trip.createdAt),
-                    ),
-                  ),
-                  Expanded(
-                    child: _Chip(
-                      icon: status.icon,
-                      label: status.label,
+                  Icon(status.icon, size: 15, color: status.color),
+                  const SizedBox(width: 6),
+                  Text(
+                    status.label,
+                    style: context.text.labelMedium?.copyWith(
                       color: status.color,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
+                  const Spacer(),
+                  if (trip.distanceKm != null)
+                    Text(
+                      formatDistance(trip.distanceKm!),
+                      style: context.text.labelMedium?.copyWith(color: brand.muted),
+                    ),
                 ],
               ),
             ],
@@ -149,40 +132,12 @@ class _StatusStyle {
       TripStatus.completed =>
         _StatusStyle(Icons.check_circle_rounded, semantic.success, 'Completed'),
       TripStatus.active => _StatusStyle(
-          Icons.directions_bus_rounded, context.colors.primary, 'Active'),
+          Icons.directions_bus_rounded, context.brand.accentLight, 'Active'),
       TripStatus.incomplete => _StatusStyle(
           Icons.warning_amber_rounded, semantic.warning, 'Incomplete'),
       // The settlement worker flags a trip whose fare outran the balance.
       TripStatus.flagged =>
         _StatusStyle(Icons.error_rounded, semantic.danger, 'Unpaid'),
     };
-  }
-}
-
-class _Chip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final Color? color;
-
-  const _Chip({required this.icon, required this.label, this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    final c = color ?? context.colors.onSurfaceVariant;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Icon(icon, size: 14, color: c),
-        const SizedBox(width: 5),
-        Flexible(
-          child: Text(
-            label,
-            overflow: TextOverflow.ellipsis,
-            style: context.text.labelSmall
-                ?.copyWith(color: c, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ],
-    );
   }
 }

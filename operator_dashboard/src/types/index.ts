@@ -141,6 +141,13 @@ export interface KycRecord {
   uid: string;
   fullName: string;
   dob?: number;
+  gender?: string;
+  occupation?: string;
+  province?: string;
+  district?: string;
+  municipality?: string;
+  ward?: number;
+  tole?: string;
   documentType: string;
   documentNumber: string;
   institution?: string;

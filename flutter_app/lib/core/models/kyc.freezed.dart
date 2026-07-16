@@ -18,6 +18,15 @@ mixin _$KycRecord {
   String get fullName;
   @NullableTimestampConverter()
   DateTime? get dob;
+  String? get gender;
+  String?
+      get occupation; // Address. Captured and stored, but — like the ID — not verified against a
+// registry in this build; that is a labelled production step.
+  String? get province;
+  String? get district;
+  String? get municipality;
+  int? get ward;
+  String? get tole;
   IdDocumentType get documentType;
   String get documentNumber;
   String? get institution;
@@ -49,6 +58,17 @@ mixin _$KycRecord {
             (identical(other.fullName, fullName) ||
                 other.fullName == fullName) &&
             (identical(other.dob, dob) || other.dob == dob) &&
+            (identical(other.gender, gender) || other.gender == gender) &&
+            (identical(other.occupation, occupation) ||
+                other.occupation == occupation) &&
+            (identical(other.province, province) ||
+                other.province == province) &&
+            (identical(other.district, district) ||
+                other.district == district) &&
+            (identical(other.municipality, municipality) ||
+                other.municipality == municipality) &&
+            (identical(other.ward, ward) || other.ward == ward) &&
+            (identical(other.tole, tole) || other.tole == tole) &&
             (identical(other.documentType, documentType) ||
                 other.documentType == documentType) &&
             (identical(other.documentNumber, documentNumber) ||
@@ -69,24 +89,32 @@ mixin _$KycRecord {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      uid,
-      fullName,
-      dob,
-      documentType,
-      documentNumber,
-      institution,
-      status,
-      const DeepCollectionEquality().hash(reasons),
-      confidence,
-      photoAttached,
-      submittedAt,
-      decidedAt);
+  int get hashCode => Object.hashAll([
+        runtimeType,
+        uid,
+        fullName,
+        dob,
+        gender,
+        occupation,
+        province,
+        district,
+        municipality,
+        ward,
+        tole,
+        documentType,
+        documentNumber,
+        institution,
+        status,
+        const DeepCollectionEquality().hash(reasons),
+        confidence,
+        photoAttached,
+        submittedAt,
+        decidedAt
+      ]);
 
   @override
   String toString() {
-    return 'KycRecord(uid: $uid, fullName: $fullName, dob: $dob, documentType: $documentType, documentNumber: $documentNumber, institution: $institution, status: $status, reasons: $reasons, confidence: $confidence, photoAttached: $photoAttached, submittedAt: $submittedAt, decidedAt: $decidedAt)';
+    return 'KycRecord(uid: $uid, fullName: $fullName, dob: $dob, gender: $gender, occupation: $occupation, province: $province, district: $district, municipality: $municipality, ward: $ward, tole: $tole, documentType: $documentType, documentNumber: $documentNumber, institution: $institution, status: $status, reasons: $reasons, confidence: $confidence, photoAttached: $photoAttached, submittedAt: $submittedAt, decidedAt: $decidedAt)';
   }
 }
 
@@ -99,6 +127,13 @@ abstract mixin class $KycRecordCopyWith<$Res> {
       {String uid,
       String fullName,
       @NullableTimestampConverter() DateTime? dob,
+      String? gender,
+      String? occupation,
+      String? province,
+      String? district,
+      String? municipality,
+      int? ward,
+      String? tole,
       IdDocumentType documentType,
       String documentNumber,
       String? institution,
@@ -125,6 +160,13 @@ class _$KycRecordCopyWithImpl<$Res> implements $KycRecordCopyWith<$Res> {
     Object? uid = null,
     Object? fullName = null,
     Object? dob = freezed,
+    Object? gender = freezed,
+    Object? occupation = freezed,
+    Object? province = freezed,
+    Object? district = freezed,
+    Object? municipality = freezed,
+    Object? ward = freezed,
+    Object? tole = freezed,
     Object? documentType = null,
     Object? documentNumber = null,
     Object? institution = freezed,
@@ -148,6 +190,34 @@ class _$KycRecordCopyWithImpl<$Res> implements $KycRecordCopyWith<$Res> {
           ? _self.dob
           : dob // ignore: cast_nullable_to_non_nullable
               as DateTime?,
+      gender: freezed == gender
+          ? _self.gender
+          : gender // ignore: cast_nullable_to_non_nullable
+              as String?,
+      occupation: freezed == occupation
+          ? _self.occupation
+          : occupation // ignore: cast_nullable_to_non_nullable
+              as String?,
+      province: freezed == province
+          ? _self.province
+          : province // ignore: cast_nullable_to_non_nullable
+              as String?,
+      district: freezed == district
+          ? _self.district
+          : district // ignore: cast_nullable_to_non_nullable
+              as String?,
+      municipality: freezed == municipality
+          ? _self.municipality
+          : municipality // ignore: cast_nullable_to_non_nullable
+              as String?,
+      ward: freezed == ward
+          ? _self.ward
+          : ward // ignore: cast_nullable_to_non_nullable
+              as int?,
+      tole: freezed == tole
+          ? _self.tole
+          : tole // ignore: cast_nullable_to_non_nullable
+              as String?,
       documentType: null == documentType
           ? _self.documentType
           : documentType // ignore: cast_nullable_to_non_nullable
@@ -285,6 +355,13 @@ extension KycRecordPatterns on KycRecord {
             String uid,
             String fullName,
             @NullableTimestampConverter() DateTime? dob,
+            String? gender,
+            String? occupation,
+            String? province,
+            String? district,
+            String? municipality,
+            int? ward,
+            String? tole,
             IdDocumentType documentType,
             String documentNumber,
             String? institution,
@@ -304,6 +381,13 @@ extension KycRecordPatterns on KycRecord {
             _that.uid,
             _that.fullName,
             _that.dob,
+            _that.gender,
+            _that.occupation,
+            _that.province,
+            _that.district,
+            _that.municipality,
+            _that.ward,
+            _that.tole,
             _that.documentType,
             _that.documentNumber,
             _that.institution,
@@ -337,6 +421,13 @@ extension KycRecordPatterns on KycRecord {
             String uid,
             String fullName,
             @NullableTimestampConverter() DateTime? dob,
+            String? gender,
+            String? occupation,
+            String? province,
+            String? district,
+            String? municipality,
+            int? ward,
+            String? tole,
             IdDocumentType documentType,
             String documentNumber,
             String? institution,
@@ -355,6 +446,13 @@ extension KycRecordPatterns on KycRecord {
             _that.uid,
             _that.fullName,
             _that.dob,
+            _that.gender,
+            _that.occupation,
+            _that.province,
+            _that.district,
+            _that.municipality,
+            _that.ward,
+            _that.tole,
             _that.documentType,
             _that.documentNumber,
             _that.institution,
@@ -387,6 +485,13 @@ extension KycRecordPatterns on KycRecord {
             String uid,
             String fullName,
             @NullableTimestampConverter() DateTime? dob,
+            String? gender,
+            String? occupation,
+            String? province,
+            String? district,
+            String? municipality,
+            int? ward,
+            String? tole,
             IdDocumentType documentType,
             String documentNumber,
             String? institution,
@@ -405,6 +510,13 @@ extension KycRecordPatterns on KycRecord {
             _that.uid,
             _that.fullName,
             _that.dob,
+            _that.gender,
+            _that.occupation,
+            _that.province,
+            _that.district,
+            _that.municipality,
+            _that.ward,
+            _that.tole,
             _that.documentType,
             _that.documentNumber,
             _that.institution,
@@ -427,6 +539,13 @@ class _KycRecord implements KycRecord {
       {required this.uid,
       required this.fullName,
       @NullableTimestampConverter() this.dob,
+      this.gender,
+      this.occupation,
+      this.province,
+      this.district,
+      this.municipality,
+      this.ward,
+      this.tole,
       required this.documentType,
       required this.documentNumber,
       this.institution,
@@ -447,6 +566,22 @@ class _KycRecord implements KycRecord {
   @override
   @NullableTimestampConverter()
   final DateTime? dob;
+  @override
+  final String? gender;
+  @override
+  final String? occupation;
+// Address. Captured and stored, but — like the ID — not verified against a
+// registry in this build; that is a labelled production step.
+  @override
+  final String? province;
+  @override
+  final String? district;
+  @override
+  final String? municipality;
+  @override
+  final int? ward;
+  @override
+  final String? tole;
   @override
   final IdDocumentType documentType;
   @override
@@ -501,6 +636,17 @@ class _KycRecord implements KycRecord {
             (identical(other.fullName, fullName) ||
                 other.fullName == fullName) &&
             (identical(other.dob, dob) || other.dob == dob) &&
+            (identical(other.gender, gender) || other.gender == gender) &&
+            (identical(other.occupation, occupation) ||
+                other.occupation == occupation) &&
+            (identical(other.province, province) ||
+                other.province == province) &&
+            (identical(other.district, district) ||
+                other.district == district) &&
+            (identical(other.municipality, municipality) ||
+                other.municipality == municipality) &&
+            (identical(other.ward, ward) || other.ward == ward) &&
+            (identical(other.tole, tole) || other.tole == tole) &&
             (identical(other.documentType, documentType) ||
                 other.documentType == documentType) &&
             (identical(other.documentNumber, documentNumber) ||
@@ -521,24 +667,32 @@ class _KycRecord implements KycRecord {
 
   @JsonKey(includeFromJson: false, includeToJson: false)
   @override
-  int get hashCode => Object.hash(
-      runtimeType,
-      uid,
-      fullName,
-      dob,
-      documentType,
-      documentNumber,
-      institution,
-      status,
-      const DeepCollectionEquality().hash(_reasons),
-      confidence,
-      photoAttached,
-      submittedAt,
-      decidedAt);
+  int get hashCode => Object.hashAll([
+        runtimeType,
+        uid,
+        fullName,
+        dob,
+        gender,
+        occupation,
+        province,
+        district,
+        municipality,
+        ward,
+        tole,
+        documentType,
+        documentNumber,
+        institution,
+        status,
+        const DeepCollectionEquality().hash(_reasons),
+        confidence,
+        photoAttached,
+        submittedAt,
+        decidedAt
+      ]);
 
   @override
   String toString() {
-    return 'KycRecord(uid: $uid, fullName: $fullName, dob: $dob, documentType: $documentType, documentNumber: $documentNumber, institution: $institution, status: $status, reasons: $reasons, confidence: $confidence, photoAttached: $photoAttached, submittedAt: $submittedAt, decidedAt: $decidedAt)';
+    return 'KycRecord(uid: $uid, fullName: $fullName, dob: $dob, gender: $gender, occupation: $occupation, province: $province, district: $district, municipality: $municipality, ward: $ward, tole: $tole, documentType: $documentType, documentNumber: $documentNumber, institution: $institution, status: $status, reasons: $reasons, confidence: $confidence, photoAttached: $photoAttached, submittedAt: $submittedAt, decidedAt: $decidedAt)';
   }
 }
 
@@ -554,6 +708,13 @@ abstract mixin class _$KycRecordCopyWith<$Res>
       {String uid,
       String fullName,
       @NullableTimestampConverter() DateTime? dob,
+      String? gender,
+      String? occupation,
+      String? province,
+      String? district,
+      String? municipality,
+      int? ward,
+      String? tole,
       IdDocumentType documentType,
       String documentNumber,
       String? institution,
@@ -580,6 +741,13 @@ class __$KycRecordCopyWithImpl<$Res> implements _$KycRecordCopyWith<$Res> {
     Object? uid = null,
     Object? fullName = null,
     Object? dob = freezed,
+    Object? gender = freezed,
+    Object? occupation = freezed,
+    Object? province = freezed,
+    Object? district = freezed,
+    Object? municipality = freezed,
+    Object? ward = freezed,
+    Object? tole = freezed,
     Object? documentType = null,
     Object? documentNumber = null,
     Object? institution = freezed,
@@ -603,6 +771,34 @@ class __$KycRecordCopyWithImpl<$Res> implements _$KycRecordCopyWith<$Res> {
           ? _self.dob
           : dob // ignore: cast_nullable_to_non_nullable
               as DateTime?,
+      gender: freezed == gender
+          ? _self.gender
+          : gender // ignore: cast_nullable_to_non_nullable
+              as String?,
+      occupation: freezed == occupation
+          ? _self.occupation
+          : occupation // ignore: cast_nullable_to_non_nullable
+              as String?,
+      province: freezed == province
+          ? _self.province
+          : province // ignore: cast_nullable_to_non_nullable
+              as String?,
+      district: freezed == district
+          ? _self.district
+          : district // ignore: cast_nullable_to_non_nullable
+              as String?,
+      municipality: freezed == municipality
+          ? _self.municipality
+          : municipality // ignore: cast_nullable_to_non_nullable
+              as String?,
+      ward: freezed == ward
+          ? _self.ward
+          : ward // ignore: cast_nullable_to_non_nullable
+              as int?,
+      tole: freezed == tole
+          ? _self.tole
+          : tole // ignore: cast_nullable_to_non_nullable
+              as String?,
       documentType: null == documentType
           ? _self.documentType
           : documentType // ignore: cast_nullable_to_non_nullable

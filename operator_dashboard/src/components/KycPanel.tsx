@@ -85,6 +85,14 @@ export const KycPanel: React.FC<KycPanelProps> = ({ records }) => {
                     <span className="font-mono">{r.documentNumber}</span>
                     {r.institution ? ` · ${r.institution}` : ''}
                   </p>
+                  {(r.province || r.district) && (
+                    <p className="text-xs text-gray-600 mt-0.5">
+                      {[r.tole, r.municipality, r.district && `${r.district}`,
+                        r.ward && `Ward ${r.ward}`, r.province]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </p>
+                  )}
                   <p className="text-xs text-gray-500 mt-1">
                     submitted{' '}
                     {formatDistanceToNow(new Date(r.submittedAt), {

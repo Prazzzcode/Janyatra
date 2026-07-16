@@ -213,12 +213,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('LIGHT'), findsOneWidget);
+    // Dark is the default now (the design is a dark app).
+    expect(find.text('DARK'), findsOneWidget);
 
     await tester.tap(find.byType(ThemeToggle));
     await tester.pumpAndSettle();
 
-    expect(find.text('DARK'), findsOneWidget);
+    expect(find.text('LIGHT'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

@@ -16,31 +16,31 @@ class QuickActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colors;
+    final brand = context.brand;
 
     return Material(
-      color: Theme.of(context).cardTheme.color,
-      borderRadius: BorderRadius.circular(AppRadius.md),
+      color: brand.surface,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadius.md),
+        borderRadius: BorderRadius.circular(AppRadius.lg),
         child: Ink(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(AppRadius.md),
-            border: Border.all(color: Theme.of(context).dividerColor),
+            borderRadius: BorderRadius.circular(AppRadius.lg),
+            border: Border.all(color: brand.outline),
           ),
           padding: const EdgeInsets.symmetric(
               vertical: AppSpacing.md, horizontal: AppSpacing.sm),
           child: Column(
             children: [
               Container(
-                width: 40,
-                height: 40,
+                width: 44,
+                height: 44,
                 decoration: BoxDecoration(
-                  color: scheme.primary.withValues(alpha: 0.1),
+                  color: brand.accent.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                 ),
-                child: Icon(icon, color: scheme.primary, size: 21),
+                child: Icon(icon, color: brand.accentLight, size: 22),
               ),
               const SizedBox(height: AppSpacing.sm),
               Text(
@@ -50,7 +50,7 @@ class QuickActionButton extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: context.text.labelMedium?.copyWith(
                   fontWeight: FontWeight.w600,
-                  color: scheme.onSurface,
+                  color: brand.bright.withValues(alpha: 0.9),
                 ),
               ),
             ],

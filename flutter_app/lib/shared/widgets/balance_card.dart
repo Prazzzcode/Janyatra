@@ -4,9 +4,13 @@ import '../../core/motion/animated_widgets.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/formatters.dart';
 
-/// Shows the live balance. The settlement worker decrements it from outside the
-/// app, so the parent feeds this from a stream — the number moving on its own
-/// after a card tap is the moment the demo turns on.
+/// The balance hero from the design: a dark card with an accent glow bleeding
+/// out of the top corner, the amount in Space Grotesk, an Active pill, the
+/// masked card, and a solid accent Top-up pill.
+///
+/// The settlement worker decrements the balance from outside the app, so the
+/// parent feeds this from a stream — the number counting down on its own after
+/// a card tap is the moment the demo turns on.
 class BalanceCard extends StatelessWidget {
   final double balance;
   final String? cardUid;
@@ -31,103 +35,149 @@ class BalanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = context.colors;
+    final brand = context.brand;
 
-    return Container(
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(AppRadius.lg),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: context.brand.heroGradient,
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AppRadius.xl),
+      child: Container(
+        decoration: BoxDecoration(
+          color: brand.surface,
+          borderRadius: BorderRadius.circular(AppRadius.xl),
+          border: Border.all(color: brand.accent.withValues(alpha: 0.28)),
+        ),
+        child: Stack(
+          children: [
+            // Accent glow, top-right — the design's signature radial highlight.
+            Positioned(
+              right: -70,
+              top: -90,
+              child: Container(
+                width: 240,
+                height: 240,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [brand.accent.withValues(alpha: 0.30), Colors.transparent],
+                    stops: const [0, 0.72],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        context.l10n.balance,
+                        style: context.text.bodySmall?.copyWith(
+                          color: brand.muted,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                      _StatusPill(active: cardUid != null),
+                    ],
+                  ),
+                  const SizedBox(height: AppSpacing.md),
+                  if (isLoading)
+                    SizedBox(
+                      height: 46,
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation(brand.accentLight),
+                          ),
+                        ),
+                      ),
+                    )
+                  else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          'रु',
+                          style: context.text.headlineSmall?.copyWith(
+                            color: brand.muted,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        AnimatedCurrency(
+                          value: balance,
+                          format: (v) => v.toStringAsFixed(0),
+                          style: context.text.displayMedium?.copyWith(
+                            color: brand.bright,
+                            fontWeight: FontWeight.w600,
+                            height: 1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  const SizedBox(height: AppSpacing.lg),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Text(
+                        _maskedCard,
+                        style: context.text.titleSmall?.copyWith(
+                          color: brand.bright.withValues(alpha: 0.85),
+                          letterSpacing: 2.4,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      if (onTopUp != null)
+                        _TopUpPill(onTap: onTopUp!),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    );
+  }
+}
+
+class _TopUpPill extends StatelessWidget {
+  final VoidCallback onTap;
+  const _TopUpPill({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = context.brand;
+    return Material(
+      color: brand.accent,
+      borderRadius: BorderRadius.circular(AppRadius.pill),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
+              Icon(Icons.add_rounded, size: 18, color: brand.onAccent),
+              const SizedBox(width: 4),
               Text(
-                context.l10n.appTitle,
-                style: context.text.titleMedium?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.85),
-                  fontWeight: FontWeight.w600,
+                context.l10n.topUp,
+                style: context.text.labelLarge?.copyWith(
+                  color: brand.onAccent,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
-              _StatusPill(active: cardUid != null),
             ],
           ),
-          const SizedBox(height: AppSpacing.lg),
-          Text(
-            context.l10n.balance,
-            style: context.text.bodySmall?.copyWith(
-              color: Colors.white.withValues(alpha: 0.7),
-              letterSpacing: 0.4,
-            ),
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          if (isLoading)
-            const SizedBox(
-              height: 44,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation(Colors.white),
-                  ),
-                ),
-              ),
-            )
-          else
-            // Counts to the new figure rather than snapping. The settlement
-            // worker decrements this from outside the app, so the number moving
-            // on its own is the moment a card tap becomes visible.
-            AnimatedCurrency(
-              value: balance,
-              format: (v) => formatCurrency(context, v),
-              style: context.text.displaySmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w700,
-                height: 1.1,
-              ),
-            ),
-          const SizedBox(height: AppSpacing.lg),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                _maskedCard,
-                style: context.text.bodyMedium?.copyWith(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  fontFamily: 'monospace',
-                  letterSpacing: 1.5,
-                ),
-              ),
-              if (onTopUp != null)
-                FilledButton.tonal(
-                  onPressed: onTopUp,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: 0.16),
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 38),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.pill),
-                    ),
-                  ),
-                  child: Text(context.l10n.topUp),
-                ),
-            ],
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -139,10 +189,12 @@ class _StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final brand = context.brand;
+    final green = context.semantic.success;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.18),
+        color: green.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(AppRadius.pill),
       ),
       child: Row(
@@ -152,15 +204,18 @@ class _StatusPill extends StatelessWidget {
             width: 7,
             height: 7,
             decoration: BoxDecoration(
-              color: active ? const Color(0xFF4ADE80) : Colors.white70,
+              color: active ? green : brand.dim,
               shape: BoxShape.circle,
+              boxShadow: active
+                  ? [BoxShadow(color: green.withValues(alpha: 0.5), blurRadius: 6)]
+                  : null,
             ),
           ),
           const SizedBox(width: 6),
           Text(
             active ? 'Active' : 'Inactive',
             style: context.text.labelSmall?.copyWith(
-              color: Colors.white,
+              color: active ? green : brand.dim,
               fontWeight: FontWeight.w600,
             ),
           ),

@@ -145,7 +145,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   const SizedBox(height: 8),
                   Text(
                     'Generate a QR ticket that works without internet',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
                   ),
                   const SizedBox(height: 16),
                   PrimaryButton(
@@ -202,7 +202,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           PrimaryButton(
             text: l10n.logout,
             fullWidth: true,
-            backgroundColor: Colors.red,
+            backgroundColor: AppTheme.danger,
             // Navigating without signing out just bounces off the router's
             // redirect and lands back on the dashboard.
             onPressed: () => ref.read(authProvider.notifier).signOut(),
@@ -246,7 +246,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             const SizedBox(height: 16),
             Text(
               'Show this to conductor',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey.shade600),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.colors.onSurfaceVariant),
             ),
           ],
         ),

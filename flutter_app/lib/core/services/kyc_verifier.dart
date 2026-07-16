@@ -4,6 +4,13 @@ import '../models/user.dart';
 class KycSubmission {
   final String fullName;
   final DateTime? dob;
+  final String? gender;
+  final String? occupation;
+  final String? province;
+  final String? district;
+  final String? municipality;
+  final int? ward;
+  final String? tole;
   final IdDocumentType documentType;
   final String documentNumber;
   final String? institution;
@@ -19,9 +26,22 @@ class KycSubmission {
     required this.documentType,
     required this.documentNumber,
     required this.claimedType,
+    this.gender,
+    this.occupation,
+    this.province,
+    this.district,
+    this.municipality,
+    this.ward,
+    this.tole,
     this.institution,
     this.photoAttached = false,
   });
+
+  bool get hasAddress =>
+      (province ?? '').isNotEmpty &&
+      (district ?? '').trim().isNotEmpty &&
+      (municipality ?? '').trim().isNotEmpty &&
+      ward != null;
 }
 
 class KycDecision {
@@ -128,6 +148,16 @@ class KycVerifier {
         case UserType.tourist:
           break;
       }
+    }
+
+    // -- Address --------------------------------------------------------
+    // Completeness only. We store the address but do not claim to have
+    // verified it — no registry cross-check exists here.
+    if (s.hasAddress) {
+      reasons.add('✓ Address on file (${s.district})');
+    } else {
+      reasons.add('⚠ Address incomplete — manual review recommended');
+      softFail = true;
     }
 
     // -- Photo ----------------------------------------------------------

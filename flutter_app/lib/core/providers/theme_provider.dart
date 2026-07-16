@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 class ThemeModeNotifier extends StateNotifier<ThemeMode> {
   static const _prefsKey = 'theme_mode';
 
-  ThemeModeNotifier() : super(ThemeMode.system) {
+  ThemeModeNotifier() : super(ThemeMode.dark) {
     _restore();
   }
 
@@ -16,7 +16,7 @@ class ThemeModeNotifier extends StateNotifier<ThemeMode> {
     if (name == null) return;
     state = ThemeMode.values.firstWhere(
       (m) => m.name == name,
-      orElse: () => ThemeMode.system,
+      orElse: () => ThemeMode.dark,
     );
   }
 

@@ -22,6 +22,11 @@ KycSubmission _sub({
       claimedType: claimed,
       institution: institution,
       photoAttached: photo,
+      gender: 'Male',
+      province: 'Bagmati',
+      district: 'Kathmandu',
+      municipality: 'Kathmandu Metropolitan City',
+      ward: 10,
     );
 
 void main() {
@@ -108,6 +113,31 @@ void main() {
         dob: DateTime(2004, 3, 1),
       ));
       expect(d.status, KycStatus.verified);
+    });
+  });
+
+  group('KycVerifier — address', () {
+    test('an incomplete address drops a clean submission to review', () {
+      final s = KycSubmission(
+        fullName: 'Aditya Sharma',
+        dob: DateTime(1995, 5, 20),
+        documentType: IdDocumentType.nationalId,
+        documentNumber: '12345678901',
+        claimedType: UserType.regular,
+        photoAttached: true,
+        province: 'Bagmati',
+        // district / municipality / ward missing
+      );
+      final d = _verifier.verify(s);
+      expect(s.hasAddress, isFalse);
+      expect(d.status, KycStatus.pending);
+      expect(d.reasons.any((r) => r.contains('Address incomplete')), isTrue);
+    });
+
+    test('a complete address is noted and clears', () {
+      final d = _verifier.verify(_sub());
+      expect(d.status, KycStatus.verified);
+      expect(d.reasons.any((r) => r.contains('Address on file')), isTrue);
     });
   });
 

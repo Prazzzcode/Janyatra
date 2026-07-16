@@ -10,7 +10,7 @@ import '../theme/app_accent.dart';
 class AccentNotifier extends StateNotifier<AppAccent> {
   static const _prefsKey = 'app_accent';
 
-  AccentNotifier() : super(AppAccent.crimson) {
+  AccentNotifier() : super(AppAccent.ultraviolet) {
     _restore();
   }
 

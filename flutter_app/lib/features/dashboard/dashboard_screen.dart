@@ -201,13 +201,15 @@ class _HomeTab extends ConsumerWidget {
                       children: [
                         Text(
                           l10n.recentTrips,
-                          style: context.text.titleMedium
-                              ?.copyWith(fontWeight: FontWeight.w700),
+                          style: context.text.titleMedium?.copyWith(
+                            fontFamily: AppFonts.display,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                         TextButton(
                           onPressed: () =>
                               ref.read(bottomNavProvider.notifier).state = 1,
-                          child: Text(l10n.tripHistory),
+                          child: Text('See all'),
                         ),
                       ],
                     ),

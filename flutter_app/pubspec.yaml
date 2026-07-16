@@ -53,11 +53,15 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
-  # Devanagari rendering falls back to google_fonts (Noto Sans Devanagari)
-  # until the .ttf files are vendored into assets/fonts/.
-  # fonts:
-  #   - family: NotoSansDevanagari
-  #     fonts:
-  #       - asset: assets/fonts/NotoSansDevanagari-Regular.ttf
-  #       - asset: assets/fonts/NotoSansDevanagari-Bold.ttf
-  #         weight: 700
+  # Bundled so the design's typography works with no network round trip at
+  # first paint. All three are variable fonts covering the weights we use.
+  fonts:
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk.ttf
+    - family: InstrumentSans
+      fonts:
+        - asset: assets/fonts/InstrumentSans.ttf
+    - family: NotoSansDevanagari
+      fonts:
+        - asset: assets/fonts/NotoSansDevanagari.ttf

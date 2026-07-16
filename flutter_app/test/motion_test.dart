@@ -142,14 +142,14 @@ void main() {
       for (final accent in AppAccent.values) {
         final crew =
             AppTheme.build(AppSkin.crew, Brightness.light, accent: accent.seed);
-        expect(crew.colorScheme.primary, AppTheme.flagBlue);
+        expect(crew.colorScheme.primary, AppTheme.crewBlue);
         expect(crew.extension<AppBrand>()!.isCrew, isTrue);
       }
     });
 
     test('accent survives a bad or missing stored name', () {
-      expect(AppAccent.byName(null), AppAccent.crimson);
-      expect(AppAccent.byName('nonsense'), AppAccent.crimson);
+      expect(AppAccent.byName(null), AppAccent.ultraviolet);
+      expect(AppAccent.byName('nonsense'), AppAccent.ultraviolet);
       expect(AppAccent.byName('everest'), AppAccent.everest);
     });
   });
