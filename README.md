@@ -4,7 +4,143 @@
 A complete RFID-based transit system prototype for Kathmandu Valley buses, built for a hackathon demo to secure government funding.
 
 **App Name:** जनयात्रा (Janyatra)  
-**Tagline:** Smart Transit for Kathmandu Valley
+**Tagline:** Smart Travel Begins with a Tap  
+**Team:** Team Suprazzz
+
+---
+
+## 📖 About Jan-Yatra
+
+Janyatra is a cashless bus payment system designed to give passengers a fast,
+secure, and convenient way to pay for public transportation in Nepal. Using an
+RFID smart card, passengers load funds into their account and simply **tap on
+boarding and tap on exit**. The system automatically calculates the fare based
+on the distance travelled (via GPS) and deducts the correct amount from the card
+balance — delivering a seamless, transparent, and cash-free travel experience.
+
+---
+
+## ❗ Problem Statement
+
+Public bus travel in Nepal still runs on manual, cash-based fare collection,
+which creates a chain of everyday problems:
+
+- **Manual fare collection** — slow, error-prone, and hard to audit
+- **Cash payment dependency** — exact-change hassles, hygiene, and theft risk
+- **Long boarding times** — queues while conductors collect fares and return change
+- **Human errors** — wrong fares charged, miscounted change
+- **Fare evasion** — revenue leakage operators can't easily detect
+- **Lack of digital records** — no ridership or revenue data to plan around
+
+---
+
+## 💡 Solution
+
+Janyatra replaces the conductor-and-cash model with a tap-to-pay smart transit platform:
+
+- **Digital Payments** — tap an RFID card; the balance is deducted automatically
+- **GPS Tracking** — boarding and exit locations captured on every trip
+- **Smart Ticketing** — distance-based, transparent fares computed automatically
+- **Real-Time Monitoring** — live buses, trips, and revenue on an operator dashboard
+
+---
+
+## 🎯 Objectives
+
+- Enable **cashless, contactless** fare payment with a simple tap-in / tap-out flow
+- **Automate fare calculation** from GPS distance so passengers always pay the correct amount
+- **Speed up boarding** by eliminating cash handling and change-making
+- **Eliminate fare evasion and revenue leakage** for operators
+- Produce **digital transaction and ridership records** for transparency and planning
+- Give operators and authorities **real-time visibility** into the fleet
+
+---
+
+## 🔭 Scope
+
+**Functional scope**
+- **Passenger app (Flutter):** wallet top-up, RFID card linking, live trip tracking, offline QR tickets, fare estimator, SOS
+- **Operator dashboard (React):** live bus map, real-time trip feed, revenue reporting, SOS alerts
+- **On-bus validator (ESP32 + MFRC522 + GPS):** tap-in / tap-out with distance-based fare
+- **Fare engine:** Haversine distance → zone/km fare with student & senior discounts
+
+**Target users & region**
+- Kathmandu Valley public bus network (prototype), extensible to national scale
+- Passengers, students, bus operators, and transport/government authorities
+
+**Out of scope (this prototype)**
+- Live eSewa/Khalti settlement (mocked pending merchant approval)
+- Production backend / Cloud Functions and PCI-DSS payment scope (see [`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md))
+
+---
+
+## 🌍 SDG Alignment
+
+Janyatra supports the UN Sustainable Development Goals, most directly:
+
+- **SDG 9 — Industry, Innovation & Infrastructure:** digital payment + IoT infrastructure for public transit
+- **SDG 11 — Sustainable Cities & Communities:** smarter, more accessible urban mobility
+- **SDG 8 — Decent Work & Economic Growth:** transparent revenue and more formal transit operations
+
+---
+
+## 👥 Target Audience
+
+| Primary | Secondary |
+|---------|-----------|
+| Government authorities | Bus passengers |
+| Transport authorities | Students |
+| Bus operators | |
+
+---
+
+## 💼 Business & Revenue Model
+
+**Business model**
+- **B2B** — partner with bus operators, transport companies, and government authorities
+- **B2C** — passengers use RFID cards to pay fares
+
+**Revenue streams**
+- Subscription (SaaS for operators / authorities)
+- Hardware installation & maintenance
+- RFID card sales
+
+---
+
+## 🔄 System Flow
+
+```
+Passenger boards bus
+        │
+        ▼
+   Card Tap (IN)  ──▶ GPS boarding location captured
+        │
+        ▼
+   Ride in progress
+        │
+        ▼
+   Card Tap (OUT) ──▶ GPS exit location captured
+        │
+        ▼
+Best fare = distance(IN → OUT) → deducted from card balance
+        │
+        ▼
+   Payment Successful ✅
+```
+
+---
+
+## 📈 Expected Impact
+
+**For passengers**
+- Faster boarding
+- Accurate, distance-based fare calculation
+- Digital transaction records
+
+**For operators**
+- Reduced revenue leakage
+- Real-time fleet monitoring
+- Digital transaction records
 
 ---
 
@@ -279,8 +415,15 @@ limiting, and PCI-DSS scope for payments.
 
 ## 📞 Team & Contact
 
-**Tech Lead:** [Your Name]  
-**Hardware:** [Hardware Partner Name]  
+**Team Suprazzz**
+
+| Member | Role |
+|--------|------|
+| Renuka Paudel | Software Development |
+| Samikshya Sharma | Research & Planning |
+| Anurag Ghimire | UI/UX Design |
+| Prajwal Luitel | Hardware Development |
+
 **Firebase Project:** `loldk-bd348`  
 
 ---
