@@ -97,6 +97,17 @@ print(f"  (regular रु {reg:.0f}, student रु {student:.0f}, senior रु
 check("student is half of raw", student, float(round(raw * 0.5)))
 check("senior matches student", senior, student)
 
+print("\nan unverified concession is not honoured (fare-class fraud gate)")
+_, _, student_unverified, _ = fare_for_trip(
+    STOPS, ROUTES, "stop_ratnapark", "stop_koteshwor",
+    tap("stop_ratnapark"), tap("stop_koteshwor"), "student",
+    concession_allowed=False,
+)
+print(f"  (student without verified KYC pays रु {student_unverified:.0f}, "
+      f"same as regular रु {reg:.0f})")
+check("unverified student pays the full regular fare", student_unverified, reg)
+check("verified student still gets the concession", student, float(round(raw * 0.5)))
+
 print("\nDart parity goldens (these must match fare_engine.dart)")
 print(f"  Ratnapark->Koteshwor  route {along:.6f} km")
 print(f"  regular रु {reg:.0f}   student रु {student:.0f}")

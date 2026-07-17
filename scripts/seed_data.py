@@ -148,6 +148,11 @@ for user in users:
             "type": user["type"],
             "balance": user["balance"],
             "cardUids": user["cardUids"],
+            # Seeded demo users are pre-verified so their student/senior
+            # concessions apply and their balance cap is the verified one. A
+            # real sign-up starts 'unverified' and an operator verifies it from
+            # the dashboard — the client can never self-verify.
+            "kycStatus": "verified",
             "settings": {
                 "language": "ne",
                 "darkMode": False,

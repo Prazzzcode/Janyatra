@@ -180,10 +180,17 @@ class _WalletScreenState extends ConsumerState<WalletScreen> {
         userId: uid,
       );
 
-      // A mock payment "succeeding" is not the same as the money arriving.
-      // Without this the balance never moves and the demo top-up does nothing.
+      // Balance is server-authoritative. File the verified payment as a top-up
+      // request; the settlement worker applies it within the KYC balance cap
+      // and the balance updates reactively. A client can no longer write its
+      // own balance, so this is the only way money can move in.
       if (result.success) {
-        await ref.read(firebaseServiceProvider).creditBalance(uid, amount);
+        await ref.read(firebaseServiceProvider).requestTopUp(
+              uid: uid,
+              amount: amount,
+              provider: _selectedProvider,
+              transactionId: result.transactionId,
+            );
       }
 
       if (!mounted) return;

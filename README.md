@@ -113,8 +113,18 @@ python -m venv .venv && .venv/bin/pip install firebase-admin
 .venv/bin/python seed_data.py  # Stops, routes, demo users, cards & buses
 ```
 
-Enable **Anonymous** sign-in (Authentication → Sign-in method) — the operator
-dashboard signs in anonymously, and every database rule requires `auth != null`.
+**Auth setup (security-critical):** enable **Phone** sign-in for passengers and
+crew. **Disable Anonymous sign-in** — the rules are deny-by-default and grant
+nothing to an anonymous token. The operator dashboard signs in with a real
+account carrying the `operator` custom claim; create one with:
+
+```bash
+cd scripts
+python set_operator_claim.py operator@janyatra.gov.np --password '<a-strong-password>'
+```
+
+Also enable **Firebase App Check** and enforce it on Realtime Database. See
+`docs/SECURITY_AUDIT.md` for the full checklist.
 
 ### 4. Run Everything
 ```bash
@@ -125,7 +135,9 @@ cd scripts && .venv/bin/python mock_validator.py
 cd scripts && .venv/bin/python settlement_worker.py
 
 # Terminal 3: Flutter app
-cd flutter_app && flutter run -d chrome  # or physical device
+# Offline QR tickets need an HMAC key injected at build time (never committed).
+cd flutter_app && flutter run -d chrome \
+  --dart-define=QR_HMAC_SECRET=$(openssl rand -base64 48)  # or a physical device
 
 # Terminal 4: Operator dashboard
 cd operator_dashboard && npm run dev
@@ -236,15 +248,32 @@ yatri-demo/
 
 ---
 
-## 🔐 Security Notes (Production)
+## 🔐 Security
 
-- [ ] Rotate Firebase database secret
-- [ ] Use service account for validators (not legacy token)
-- [ ] Implement Cloud Functions for fare validation
-- [ ] Add rate limiting on validator endpoints
-- [ ] Encrypt card UIDs at rest
-- [ ] Audit logs for all balance changes
-- [ ] PCI-DSS for payment integration
+A full security audit and the hardening applied to this branch are documented in
+**[`docs/SECURITY_AUDIT.md`](docs/SECURITY_AUDIT.md)** — read it before deploying.
+
+The database has **no backend**, so `database.rules.json` is the *entire*
+server-side security boundary. It is now **deny-by-default** with an
+owner / crew / operator role model: balances, KYC (identity + address), cards,
+trips, alerts and taps can no longer be read or forged by an arbitrary
+authenticated client.
+
+**Required console steps (not in code):**
+
+- [ ] **Disable Anonymous sign-in**; keep Phone auth for passengers/crew.
+- [ ] Deploy rules: `firebase deploy --only database`.
+- [ ] Create operator accounts: `scripts/set_operator_claim.py <email> --password …`.
+- [ ] Enable **Firebase App Check** and enforce it on Realtime Database.
+- [ ] Restrict the web API key (allowed referrers/APIs).
+- [ ] Build with `--dart-define=QR_HMAC_SECRET=…`; firmware creds in `secrets.h`.
+- [ ] Rotate the legacy database secret and any key ever committed.
+
+**Still needed before production** (tracked in the audit): server-side payment
+verification (eSewa/Khalti webhooks), move the settlement worker + fare/KYC
+decisions into Cloud Functions, per-device firmware credentials + flash
+encryption, server-side QR signing, audit logs for balance/KYC changes, rate
+limiting, and PCI-DSS scope for payments.
 
 ---
 

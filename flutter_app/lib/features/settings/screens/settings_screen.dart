@@ -226,6 +226,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       return;
     }
 
+    // The HMAC key is injected at build time (--dart-define=QR_HMAC_SECRET). If
+    // it is missing, refuse rather than crash — and never fall back to a
+    // hardcoded key that anyone could forge tickets with.
+    if (!QRTicketService.isConfigured) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Offline tickets are not enabled in this build.'),
+        ),
+      );
+      return;
+    }
+
     final qrData = QRTicketService.generate(
       cardUid: cardUid,
       userId: userId,

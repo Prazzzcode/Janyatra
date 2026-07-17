@@ -19,6 +19,8 @@ import { FraudPanel } from './components/FraudPanel';
 import { IncidentPanel } from './components/IncidentPanel';
 import { ComplaintPanel } from './components/ComplaintPanel';
 import { KycPanel } from './components/KycPanel';
+import { signOut } from 'firebase/auth';
+import { auth } from './services/firebase';
 
 function Dashboard() {
   const { buses, loading: busesLoading } = useBuses();
@@ -60,6 +62,12 @@ function Dashboard() {
               <span className="text-sm text-gray-500">काठमाडौं उपत्यका यातायात</span>
               <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
               <span className="text-sm text-green-600">Live</span>
+              <button
+                onClick={() => signOut(auth)}
+                className="text-sm text-gray-500 hover:text-gray-800 border border-gray-200 rounded-lg px-3 py-1"
+              >
+                Sign out
+              </button>
             </div>
           </div>
           

@@ -1,75 +1,169 @@
 {
   "rules": {
+    // =======================================================================
+    // Janyatra Realtime Database security rules — production lockdown.
+    //
+    // There is no application backend: these rules ARE the server-side security
+    // boundary. Everything is DENY BY DEFAULT (the top-level false below) — a
+    // path with no .read/.write is unreadable and unwritable. Only the paths
+    // below are opened, and only to the identities named.
+    //
+    // Three identities exist:
+    //   * passenger — signed in with Phone auth (auth.token.phone_number set).
+    //   * crew      — a passenger whose phone matches an operator-seeded
+    //                 /crew/<phone> record they have claimed (uid === auth.uid).
+    //   * operator  — an account carrying the custom claim operator === true
+    //                 (set with scripts/set_operator_claim.py). The dashboard
+    //                 signs in as one of these; it is NOT anonymous.
+    //
+    // ANONYMOUS SIGN-IN MUST BE DISABLED. These rules never grant anything to a
+    // bare "auth != null" identity except public reference data (buses/stops/
+    // routes); every sensitive grant names self / crew / operator.
+    //
+    // The settlement worker (Admin SDK) and the validator devices (service
+    // account) authenticate with privileged credentials that BYPASS these rules
+    // entirely, so balance math, trip creation and tap ingestion still work
+    // while remaining impossible for a client to forge.
+    // =======================================================================
+
+    ".read": false,
+    ".write": false,
+
     "users": {
       "$uid": {
-        // Crew may read a cardholder record: a conductor checking a card must
-        // see who holds it and whether they can pay. /crew is keyed by phone,
-        // which is exactly what the auth token carries.
-        ".read": "$uid === auth.uid || root.child('crew').child(auth.token.phone_number.replace('+977', '')).exists()",
-        ".write": "$uid === auth.uid"
+        ".read": "auth != null && ($uid === auth.uid || auth.token.operator === true || (auth.token.phone_number != null && root.child('crew').child(auth.token.phone_number.replace('+977', '')).child('uid').val() === auth.uid))",
+        ".write": "auth != null && ($uid === auth.uid || auth.token.operator === true)",
+        ".validate": "newData.hasChildren(['name', 'phone', 'type'])",
+
+        "balance":           { ".validate": "(!data.exists() && newData.val() === 0) || newData.val() === data.val()" },
+        "outstandingCredit": { ".validate": "(!data.exists() && newData.val() === 0) || newData.val() === data.val()" },
+        "creditDueAt":       { ".validate": "(!data.exists()) || newData.val() === data.val()" },
+        "suspended":         { ".validate": "(!data.exists() && newData.val() === false) || newData.val() === data.val()" },
+        "kycStatus":         { ".validate": "auth.token.operator === true || (!data.exists() && newData.val() === 'unverified') || newData.val() === data.val()" },
+
+        "name":  { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 50" },
+        "phone": { ".validate": "newData.isString() && newData.val().length <= 15" },
+        "type":  { ".validate": "newData.val() === 'regular' || newData.val() === 'student' || newData.val() === 'senior' || newData.val() === 'tourist'" }
       }
     },
-    "cards": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+
+    "wallet_requests": {
+      "$uid": {
+        ".read": "auth != null && ($uid === auth.uid || auth.token.operator === true)",
+        "$reqId": {
+          ".write": "auth != null && $uid === auth.uid && !data.exists() && newData.exists()",
+          ".validate": "newData.hasChildren(['type', 'amount', 'createdAt']) && (newData.child('type').val() === 'topup' || newData.child('type').val() === 'repay') && newData.child('amount').isNumber() && newData.child('amount').val() > 0 && newData.child('amount').val() <= 100000 && !newData.hasChild('processed') && !newData.hasChild('appliedBalance')"
+        }
+      }
     },
+
+    "cards": {
+      "$cardUid": {
+        ".read": "auth != null && (auth.token.operator === true || data.child('ownerUid').val() === auth.uid || (auth.token.phone_number != null && root.child('crew').child(auth.token.phone_number.replace('+977', '')).child('uid').val() === auth.uid))",
+        ".write": "auth != null && (auth.token.operator === true || (!data.exists() && newData.child('ownerUid').val() === auth.uid) || data.child('ownerUid').val() === auth.uid)",
+
+        "ownerUid":           { ".validate": "auth.token.operator === true || !data.exists() || newData.val() === data.val()" },
+        "status":             { ".validate": "auth.token.operator === true || (!data.exists() && newData.val() === 'active') || newData.val() === 'lost' || newData.val() === data.val()" },
+        "suspendedForCredit": { ".validate": "auth.token.operator === true || (!data.exists() && newData.val() === false) || newData.val() === data.val()" },
+        "type":               { ".validate": "auth.token.operator === true || !data.exists() || newData.val() === data.val()" }
+      }
+    },
+
+    "trips": {
+      ".read": "auth != null && (auth.token.operator === true || (auth.token.phone_number != null && root.child('crew').child(auth.token.phone_number.replace('+977', '')).child('uid').val() === auth.uid))",
+      ".write": "auth != null && auth.token.operator === true",
+      ".indexOn": ["userId", "cardUid", "createdAt", "status", "busId"]
+    },
+
+    "user_trips": {
+      "$uid": {
+        ".read": "auth != null && ($uid === auth.uid || auth.token.operator === true)",
+        ".write": "auth != null && auth.token.operator === true",
+        ".indexOn": ["createdAt"]
+      }
+    },
+
+    "validators": {
+      ".read": "auth != null && auth.token.operator === true",
+      ".write": "auth != null && auth.token.operator === true"
+    },
+
     "buses": {
       ".read": "auth != null",
-      ".write": "auth != null",
+      ".write": "auth != null && (auth.token.operator === true || (auth.token.phone_number != null && root.child('crew').child(auth.token.phone_number.replace('+977', '')).child('uid').val() === auth.uid))",
       ".indexOn": ["status"]
     },
-    "trips": {
-      // The dashboard queries /trips as a whole, so the read must be granted
-      // here; a per-$tripId read does not satisfy a query on the parent.
-      ".read": "auth != null",
-      ".indexOn": ["userId", "cardUid", "createdAt", "status", "busId"],
-      "$tripId": {
-        ".write": "auth != null"
-      }
-    },
-    "stops": {
-      ".read": "auth != null"
-    },
-    "routes": {
-      ".read": "auth != null"
-    },
-    "validators": {
-      ".read": "auth != null",
-      ".write": "auth != null"
-    },
+
+    "stops":  { ".read": "auth != null", ".write": "auth != null && auth.token.operator === true" },
+    "routes": { ".read": "auth != null", ".write": "auth != null && auth.token.operator === true" },
+
     "operators": {
       "$uid": {
-        ".read": "$uid === auth.uid",
-        ".write": "$uid === auth.uid"
+        ".read": "auth != null && ($uid === auth.uid || auth.token.operator === true)",
+        ".write": "auth != null && $uid === auth.uid && auth.token.operator === true"
       }
     },
+
     "crew": {
-      ".read": "auth != null",
-      ".write": "auth != null"
+      "$phone": {
+        ".read": "auth != null && (auth.token.operator === true || (auth.token.phone_number != null && $phone === auth.token.phone_number.replace('+977', '')))",
+        ".write": "auth != null && (auth.token.operator === true || (auth.token.phone_number != null && $phone === auth.token.phone_number.replace('+977', '') && data.exists()))",
+
+        "name":      { ".validate": "auth.token.operator === true || newData.val() === data.val()" },
+        "role":      { ".validate": "auth.token.operator === true || newData.val() === data.val()" },
+        "licenseNo": { ".validate": "auth.token.operator === true || newData.val() === data.val()" },
+        "uid":       { ".validate": "auth.token.operator === true || newData.val() === auth.uid" }
+      }
     },
-    "kyc": {
-      ".read": "auth != null",
-      ".write": "auth != null"
-    },
+
     "shifts": {
-      ".read": "auth != null",
-      ".write": "auth != null",
+      ".read": "auth != null && (auth.token.operator === true || (auth.token.phone_number != null && root.child('crew').child(auth.token.phone_number.replace('+977', '')).child('uid').val() === auth.uid))",
+      ".write": "auth != null && (auth.token.operator === true || (auth.token.phone_number != null && root.child('crew').child(auth.token.phone_number.replace('+977', '')).child('uid').val() === auth.uid))",
       ".indexOn": ["crewPhone", "busId", "startedAt"]
     },
+
+    "kyc": {
+      "$uid": {
+        ".read": "auth != null && ($uid === auth.uid || auth.token.operator === true)",
+        ".write": "auth != null && ($uid === auth.uid || auth.token.operator === true)",
+        ".validate": "newData.hasChildren(['fullName', 'documentType', 'documentNumber'])",
+
+        "status":         { ".validate": "auth.token.operator === true || newData.val() === 'pending' || newData.val() === data.val()" },
+        "fullName":       { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 100" },
+        "documentNumber": { ".validate": "newData.isString() && newData.val().length <= 40" },
+        "decidedAt":      { ".validate": "auth.token.operator === true || newData.val() === data.val()" }
+      }
+    },
+
     "alerts": {
-      ".read": "auth != null",
-      ".write": "auth != null",
+      ".read": "auth != null && (auth.token.operator === true || (auth.token.phone_number != null && root.child('crew').child(auth.token.phone_number.replace('+977', '')).child('uid').val() === auth.uid))",
       "sos": {
-        ".indexOn": ["timestamp"]
+        ".indexOn": ["timestamp"],
+        "$alertId": {
+          ".write": "auth != null && (auth.token.operator === true || !data.exists())",
+          ".validate": "newData.hasChildren(['userId', 'timestamp']) && newData.child('lat').isNumber() && newData.child('lng').isNumber()"
+        }
       },
       "fraud": {
-        ".indexOn": ["timestamp"]
+        ".indexOn": ["timestamp"],
+        "$alertId": {
+          ".write": "auth != null && (auth.token.operator === true || !data.exists())",
+          ".validate": "newData.hasChildren(['kind', 'timestamp'])"
+        }
       },
       "incidents": {
-        ".indexOn": ["timestamp"]
+        ".indexOn": ["timestamp"],
+        "$alertId": {
+          ".write": "auth != null && (auth.token.operator === true || !data.exists())",
+          ".validate": "newData.hasChildren(['kind', 'timestamp']) && (!newData.hasChild('note') || newData.child('note').val().length <= 1000)"
+        }
       },
       "complaints": {
-        ".indexOn": ["timestamp", "urgent"]
+        ".indexOn": ["timestamp", "urgent"],
+        "$alertId": {
+          ".write": "auth != null && (auth.token.operator === true || !data.exists())",
+          ".validate": "newData.hasChildren(['text', 'timestamp']) && newData.child('text').isString() && newData.child('text').val().length <= 1000"
+        }
       }
     }
   }

@@ -12,10 +12,12 @@
 #include <Adafruit_SSD1306.h>
 
 // ========== CONFIGURATION ==========
-#define WIFI_SSID "YOUR_WIFI_SSID"
-#define WIFI_PASS "YOUR_WIFI_PASSWORD"
-#define FIREBASE_HOST "loldk-bd348-default-rtdb.firebaseio.com"
-#define FIREBASE_AUTH "YOUR_DATABASE_SECRET"  // Legacy token or service account
+// Wi-Fi and Firebase credentials live in secrets.h, which is gitignored. Copy
+// secrets.h.example to secrets.h and fill it in. Never commit real credentials
+// (and see the security note there: the FIREBASE_AUTH legacy secret is a
+// full-admin key that must be replaced with a per-device credential + App Check
+// before production).
+#include "secrets.h"
 
 // ========== PIN DEFINITIONS ==========
 // RFID MFRC522 (SPI)

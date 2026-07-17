@@ -23,6 +23,17 @@ interface LiveMapProps {
   stops: Stop[];
 }
 
+// Popup content is built as raw HTML by maplibre's setHTML, and the values come
+// from the database (bus / stop records). Escape every interpolated value so a
+// crafted field (e.g. a bus id containing markup) cannot inject script into the
+// operator's browser. Marker glyphs use textContent for the same reason.
+const esc = (v: string | number): string =>
+  String(v).replace(
+    /[&<>"']/g,
+    (c) =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] as string),
+  );
+
 export const LiveMap: React.FC<LiveMapProps> = ({ buses, stops }) => {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -66,14 +77,14 @@ export const LiveMap: React.FC<LiveMapProps> = ({ buses, stops }) => {
     stopMarkers.current = stops.map((stop) => {
       const el = document.createElement('div');
       el.className = 'custom-marker bg-blue-500';
-      el.innerHTML = '🚌';
+      el.textContent = '🚌';
       el.title = `${stop.name} / ${stop.nameNe}`;
 
       return new maplibregl.Marker({ element: el })
         .setLngLat([stop.lng, stop.lat])
         .setPopup(
           new maplibregl.Popup({ offset: 25 }).setHTML(
-            `<strong>${stop.name}</strong><br/><small>${stop.nameNe}</small><br/>Zone: ${stop.zone}`,
+            `<strong>${esc(stop.name)}</strong><br/><small>${esc(stop.nameNe)}</small><br/>Zone: ${esc(stop.zone)}`,
           ),
         )
         .addTo(map.current!);
@@ -103,14 +114,14 @@ export const LiveMap: React.FC<LiveMapProps> = ({ buses, stops }) => {
 
       const el = document.createElement('div');
       el.className = 'custom-marker bg-green-500';
-      el.innerHTML = bus.id.slice(-2);
+      el.textContent = bus.id.slice(-2);
       el.title = `Bus ${bus.id}`;
 
       const marker = new maplibregl.Marker({ element: el })
         .setLngLat(coords)
         .setPopup(
           new maplibregl.Popup({ offset: 25 }).setHTML(
-            `<strong>Bus ${bus.id}</strong><br/>Route: ${bus.routeId}<br/>Speed: ${bus.location.speed.toFixed(1)} km/h<br/>Status: ${bus.status}`,
+            `<strong>Bus ${esc(bus.id)}</strong><br/>Route: ${esc(bus.routeId)}<br/>Speed: ${esc(bus.location.speed.toFixed(1))} km/h<br/>Status: ${esc(bus.status)}`,
           ),
         )
         .addTo(map.current!);

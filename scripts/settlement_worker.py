@@ -44,6 +44,12 @@ CREDIT_LIMIT = 100.0        # Rs advanced when the balance cannot cover a fare
 CREDIT_REPAY_AMOUNT = 102.0  # Rs owed back
 CREDIT_REPAY_DAYS = 60
 
+# A wallet may not hold more than this until the holder's identity is verified.
+# Mirrors KycLimits in the Flutter app, but enforced HERE, server-side, so a
+# client cannot lift its own cap. Balance only ever moves through this worker.
+UNVERIFIED_BALANCE_CAP = 2000.0
+VERIFIED_BALANCE_CAP = 100000.0
+
 # A second tap from the same card inside this window is a bounce (the reader
 # double-read) or someone trying to game entry, not a real journey.
 RAPID_RETAP_SECONDS = 20
@@ -132,6 +138,25 @@ class Settler:
         )
         print(f"  ⚠ FRAUD [{kind}] {card_uid}: {detail}")
 
+    def _write_trip(self, trip_id, owner_uid, obj):
+        """Writes a new trip to the global ledger AND the owner's private mirror.
+
+        Passengers are denied /trips by the security rules and read only
+        /user_trips/<their-uid>, so each of a user's trips has to be fanned out
+        to their mirror here — otherwise their history would be empty.
+        """
+        db.reference(f"/trips/{trip_id}").set(obj)
+        if owner_uid:
+            db.reference(f"/user_trips/{owner_uid}/{trip_id}").set(
+                dict(obj, id=trip_id)
+            )
+
+    def _update_trip(self, trip_id, owner_uid, updates):
+        """Applies the same update to the global ledger and the owner's mirror."""
+        db.reference(f"/trips/{trip_id}").update(updates)
+        if owner_uid:
+            db.reference(f"/user_trips/{owner_uid}/{trip_id}").update(updates)
+
     # ------------------------------------------------------------ anti-fraud
 
     def _check_rapid_retap(self, card_uid, trip):
@@ -187,7 +212,9 @@ class Settler:
 
         trip_id = str(uuid.uuid4())
         tap_in = self._tap_event(event)
-        db.reference(f"/trips/{trip_id}").set(
+        self._write_trip(
+            trip_id,
+            card["ownerUid"],
             {
                 "userId": card["ownerUid"],
                 "cardUid": card_uid,
@@ -196,7 +223,7 @@ class Settler:
                 "status": "active",
                 "createdAt": tap_in["timestamp"],
                 "flags": [],
-            }
+            },
         )
         print(f"  + trip {trip_id[:8]} started at {tap_in['stopName']}")
 
@@ -223,15 +250,24 @@ class Settler:
         """Prices a trip, charges it, and closes it."""
         tap_in = trip["tapIn"]
         user_type = card.get("type", "regular")
+        owner_uid = trip.get("userId") or card.get("ownerUid")
+
+        # A student/senior concession only applies once the holder's identity is
+        # verified. Registering as a student is not enough — otherwise anyone
+        # would ride at half price by picking "student" at sign-up. The gate is
+        # enforced here, server-side, where the client cannot reach it.
+        user = db.reference(f"/users/{owner_uid}").get() or {}
+        concession_allowed = user.get("kycStatus") == "verified"
 
         distance_km, _raw, fare, _route = fare_for_trip(
             self.stops, self.routes,
             tap_in["stopId"], tap_out["stopId"],
             tap_in, tap_out,
             user_type=user_type,
+            concession_allowed=concession_allowed,
         )
 
-        charged, credit_used, balance = self._charge(card["ownerUid"], fare)
+        charged, credit_used, balance = self._charge(owner_uid, fare)
 
         flags = list(trip.get("flags") or [])
         if estimated:
@@ -244,7 +280,9 @@ class Settler:
             status = "flagged"
             flags.append("unpaid")
 
-        db.reference(f"/trips/{trip_id}").update(
+        self._update_trip(
+            trip_id,
+            owner_uid,
             {
                 "tapOut": tap_out,
                 "distanceKm": distance_km,
@@ -254,7 +292,7 @@ class Settler:
                 "exitEstimated": estimated,
                 "creditUsed": credit_used,
                 "flags": flags,
-            }
+            },
         )
 
         note = ""
@@ -429,6 +467,130 @@ class Settler:
         return self.events_ref.listen(self.on_stream)
 
 
+class WalletProcessor:
+    """Applies passenger top-up and repay requests to their balance.
+
+    Clients can no longer write /users/<uid>/balance (the rules forbid it), so
+    money only ever moves through here. Each request is applied exactly once,
+    inside a transaction that cannot race a concurrent fare deduction, and then
+    marked processed so a restart does not replay it.
+
+    In production the top-up step would confirm the payment with the eSewa /
+    Khalti server before crediting; here the mock payment is trusted, but the
+    KYC balance cap is still enforced so an unverified wallet cannot be inflated
+    past its limit — the client-side cap in the app is now backed by a real one.
+    """
+
+    def __init__(self):
+        self.ref = db.reference("/wallet_requests")
+
+    @staticmethod
+    def _cap_for(user):
+        verified = user.get("kycStatus") == "verified"
+        return VERIFIED_BALANCE_CAP if verified else UNVERIFIED_BALANCE_CAP
+
+    def _process(self, uid, req_id, req):
+        if not isinstance(req, dict) or req.get("processed"):
+            return
+        req_ref = self.ref.child(uid).child(req_id)
+        req_type = req.get("type")
+        if req_type == "topup":
+            self._topup(uid, float(req.get("amount") or 0), req_ref)
+        elif req_type == "repay":
+            self._repay(uid, req_ref)
+        else:
+            req_ref.update({"processed": True, "status": "rejected",
+                            "reason": "unknown type", "processedAt": now_ms()})
+
+    def _topup(self, uid, amount, req_ref):
+        outcome = {}
+
+        def txn(user):
+            if user is None:
+                return user  # no such user: abort
+            balance = float(user.get("balance") or 0)
+            cap = self._cap_for(user)
+            if amount <= 0 or balance + amount > cap:
+                outcome.update(status="rejected", reason="cap", balance=balance)
+                return user  # unchanged
+            user["balance"] = balance + amount
+            outcome.update(status="applied", balance=user["balance"])
+            return user
+
+        db.reference(f"/users/{uid}").transaction(txn)
+        req_ref.update({
+            "processed": True,
+            "status": outcome.get("status", "rejected"),
+            "reason": outcome.get("reason"),
+            "appliedBalance": outcome.get("balance"),
+            "processedAt": now_ms(),
+        })
+        print(f"  ₹ topup {uid[:8]} +{amount:.0f} -> {outcome.get('status')}")
+
+    def _repay(self, uid, req_ref):
+        outcome = {}
+
+        def txn(user):
+            if user is None:
+                return user
+            outstanding = float(user.get("outstandingCredit") or 0)
+            if outstanding <= 0:
+                outcome.update(status="rejected", reason="nothing owed")
+                return user
+            owed = outstanding * (CREDIT_REPAY_AMOUNT / CREDIT_LIMIT)
+            balance = float(user.get("balance") or 0)
+            if balance < owed:
+                outcome.update(status="rejected", reason="insufficient balance")
+                return user
+            user["balance"] = balance - owed
+            user["outstandingCredit"] = 0
+            user["creditDueAt"] = None
+            user["suspended"] = False
+            outcome.update(status="applied", balance=user["balance"],
+                           cards=user.get("cardUids") or [])
+            return user
+
+        db.reference(f"/users/{uid}").transaction(txn)
+        if outcome.get("status") == "applied":
+            # Un-suspend the cards the credit sweep locked.
+            for card_uid in outcome.get("cards", []):
+                db.reference(f"/cards/{card_uid}").update(
+                    {"suspendedForCredit": False}
+                )
+        req_ref.update({
+            "processed": True,
+            "status": outcome.get("status", "rejected"),
+            "reason": outcome.get("reason"),
+            "appliedBalance": outcome.get("balance"),
+            "processedAt": now_ms(),
+        })
+        print(f"  ₹ repay {uid[:8]} -> {outcome.get('status')}")
+
+    def on_stream(self, message):
+        data = message.data
+        try:
+            if message.path == "/":
+                # Initial snapshot / wholesale overwrite: {uid: {reqId: req}}.
+                for uid, reqs in (data or {}).items():
+                    for req_id, req in (reqs or {}).items():
+                        self._process(uid, req_id, req)
+                return
+            parts = message.path.strip("/").split("/")
+            if len(parts) == 2:
+                # A single request was pushed: /uid/reqId.
+                self._process(parts[0], parts[1], data)
+            elif len(parts) == 1 and isinstance(data, dict):
+                # A user's whole subtree arrived at once.
+                for req_id, req in data.items():
+                    self._process(parts[0], req_id, req)
+            # Deeper paths are our own processed/status writes; ignore them.
+        except Exception as exc:  # keep the stream alive through a bad request
+            print(f"  ! wallet error {message.path}: {exc}")
+
+    def listen(self):
+        return self.ref.listen(self.on_stream)
+
+
 def suspend_overdue_credit():
     """Suspends cards whose emergency credit went unpaid past its due date."""
     users = db.reference("/users").get() or {}
@@ -459,6 +621,12 @@ def main():
 
     settlers = [Settler(vid) for vid in VALIDATOR_IDS]
     listeners = [s.listen() for s in settlers]
+
+    # Balance is server-authoritative: top-up and repay requests are applied
+    # here, never by the client.
+    wallet = WalletProcessor()
+    listeners.append(wallet.listen())
+    print("   wallet requests: top-up / repay applied server-side")
 
     stop = threading.Event()
 

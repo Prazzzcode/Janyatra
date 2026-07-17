@@ -1,16 +1,38 @@
 import 'dart:convert';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:uuid/uuid.dart';
 
 part 'qr_ticket_service.freezed.dart';
 
 class QRTicketService {
-  // Anyone who decompiles the app can read this and mint valid tickets. It is
-  // acceptable for the offline demo; production must sign server-side and have
-  // validators verify against a rotating key.
-  static const String _secret = 'janyatra-demo-hmac-secret-2024-change-in-prod';
+  /// The HMAC key is injected at build time and is NEVER committed to source:
+  ///
+  ///   flutter run --dart-define=QR_HMAC_SECRET=<64+ random bytes, base64>
+  ///
+  /// If it is absent the service refuses to sign or verify, rather than falling
+  /// back to a hardcoded key that anyone who decompiled the app could read and
+  /// use to mint tickets for any card.
+  ///
+  /// NOTE: an offline HMAC ticket is inherently only as strong as this shared
+  /// key. For production the ticket must be signed server-side (or with an
+  /// asymmetric key whose private half never ships in the app) and validators
+  /// must verify against a rotating key. This build-time define removes the
+  /// committed-secret problem; it does not replace server-side signing.
+  static const String _envSecret = String.fromEnvironment('QR_HMAC_SECRET');
+
+  /// Test-only injection point. NEVER set this in production code — production
+  /// must supply the key with --dart-define. It exists only so unit tests can
+  /// exercise signing without a hardcoded key shipping in the app.
+  @visibleForTesting
+  static String? debugSecretOverride;
+
+  static String get _secret => debugSecretOverride ?? _envSecret;
+
+  static bool get isConfigured => _secret.length >= 16;
+
   static const _uuid = Uuid();
 
   static String generate({
@@ -18,6 +40,12 @@ class QRTicketService {
     required String userId,
     int validityMinutes = 60,
   }) {
+    if (!isConfigured) {
+      throw StateError(
+        'QR signing is not configured. Build with '
+        '--dart-define=QR_HMAC_SECRET=<secret> to enable offline tickets.',
+      );
+    }
     final expiry = DateTime.now().add(Duration(minutes: validityMinutes));
     final payload = <String, dynamic>{
       'uid': cardUid,
@@ -32,6 +60,10 @@ class QRTicketService {
   }
 
   static ValidationResult validate(String qrData) {
+    if (!isConfigured) {
+      return const ValidationResult(
+          valid: false, reason: 'QR verification not configured');
+    }
     try {
       final data = jsonDecode(qrData) as Map<String, dynamic>;
       final payload = Map<String, dynamic>.from(data['p'] as Map);

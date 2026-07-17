@@ -61,57 +61,42 @@ class FirebaseService {
     await _db.child('users/${user.uid}').set(user.toJson());
   }
 
-  Future<void> updateBalance(String uid, double newBalance) async {
-    await _db.child('users/$uid/balance').set(newBalance);
-  }
-
-  /// Adds to the balance without clobbering a concurrent fare deduction from
-  /// the settlement worker, which is writing this same field.
-  Future<double> creditBalance(String uid, double amount) async {
-    final result = await _db.child('users/$uid/balance').runTransaction((cur) {
-      final current = (cur as num?)?.toDouble() ?? 0;
-      return Transaction.success(current + amount);
+  /// Balance is server-authoritative: the database rules forbid a client from
+  /// writing `/users/$uid/balance`. A top-up is filed as a request that the
+  /// settlement worker verifies (against the payment and the KYC balance cap)
+  /// and applies, after which the balance updates reactively. This is what
+  /// stops a passenger from simply setting their own balance to a million.
+  Future<void> requestTopUp({
+    required String uid,
+    required double amount,
+    required String provider,
+    required String transactionId,
+  }) async {
+    await _db.child('wallet_requests/$uid').push().set({
+      'type': 'topup',
+      'amount': amount,
+      'provider': provider,
+      'transactionId': transactionId,
+      'createdAt': ServerValue.timestamp,
     });
-    return (result.snapshot.value as num?)?.toDouble() ?? 0;
   }
 
   Future<void> updateUserSettings(String uid, UserSettings settings) async {
     await _db.child('users/$uid/settings').set(settings.toJson());
   }
 
-  /// Repays outstanding emergency credit from the balance, clearing any
-  /// suspension. Rs 100 borrowed is repaid as Rs 102 — the Rs 2 is the fee.
-  ///
-  /// Throws if the balance cannot cover it, rather than leaving the user
-  /// half-repaid.
-  Future<void> repayCredit(String uid) async {
-    final result = await _db.child('users/$uid').runTransaction((raw) {
-      if (raw == null) return Transaction.abort();
-      final user = Map<String, dynamic>.from(raw as Map);
-
-      final outstanding = (user['outstandingCredit'] as num?)?.toDouble() ?? 0;
-      if (outstanding <= 0) return Transaction.abort();
-
-      final owed = outstanding * (CreditPolicy.repayAmount / CreditPolicy.limit);
-      final balance = (user['balance'] as num?)?.toDouble() ?? 0;
-      if (balance < owed) return Transaction.abort();
-
-      user['balance'] = balance - owed;
-      user['outstandingCredit'] = 0;
-      user['creditDueAt'] = null;
-      user['suspended'] = false;
-      return Transaction.success(user);
+  /// Repaying emergency credit moves money AND clears a suspension — both
+  /// server-owned fields a client can no longer write. So the app files a repay
+  /// request; the settlement worker deducts the balance, clears the credit and
+  /// un-suspends the cards atomically. The balance and banner update reactively
+  /// once it lands. [outstanding] is only used to size the request; the worker
+  /// recomputes the authoritative amount from server state.
+  Future<void> requestRepay(String uid, double outstanding) async {
+    await _db.child('wallet_requests/$uid').push().set({
+      'type': 'repay',
+      'amount': amountToRepay(outstanding),
+      'createdAt': ServerValue.timestamp,
     });
-
-    if (!result.committed) {
-      throw Exception('Not enough balance to repay the credit');
-    }
-
-    // Un-suspend the cards the settlement worker locked.
-    final cardUids = (await getUser(uid))?.cardUids ?? const [];
-    for (final cardUid in cardUids) {
-      await _db.child('cards/$cardUid/suspendedForCredit').set(false);
-    }
   }
 
   /// Amount owed to clear [outstanding] of credit, including the fee.
@@ -194,12 +179,10 @@ class FirebaseService {
   }
 
   Stream<List<Trip>> watchUserTrips(String userId) {
-    return _db
-        .child('trips')
-        .orderByChild('userId')
-        .equalTo(userId)
-        .onValue
-        .map((event) {
+    // Passengers read their own per-user mirror, never the global /trips
+    // ledger — so one passenger can never enumerate another's movements. The
+    // settlement worker writes each of a user's trips to both places.
+    return _db.child('user_trips/$userId').onValue.map((event) {
       final data = event.snapshot.value as Map?;
       if (data == null) return <Trip>[];
       return data.entries

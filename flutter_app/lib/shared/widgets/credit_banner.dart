@@ -124,13 +124,17 @@ class _CreditBannerState extends ConsumerState<CreditBanner> {
     final uid = ref.read(currentUserProvider).value?.uid;
     if (uid == null) return;
 
+    final outstanding =
+        ref.read(currentUserProvider).value?.outstandingCredit ?? 0;
+    if (outstanding <= 0) return;
+
     setState(() => _repaying = true);
     try {
-      await ref.read(firebaseServiceProvider).repayCredit(uid);
+      await ref.read(firebaseServiceProvider).requestRepay(uid, outstanding);
       if (!mounted) return;
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('Credit repaid. Thank you!'),
+          content: Text('Repayment submitted — your balance updates shortly.'),
           backgroundColor: AppTheme.success,
         ),
       );

@@ -200,6 +200,16 @@ void main() {
   });
 
   group('QRTicketService', () {
+    // Production supplies the HMAC key via --dart-define; tests inject one so
+    // signing works without a committed default secret.
+    setUp(() {
+      QRTicketService.debugSecretOverride =
+          'unit-test-hmac-secret-0123456789abcdef';
+    });
+    tearDown(() {
+      QRTicketService.debugSecretOverride = null;
+    });
+
     test('accepts a freshly generated ticket', () {
       final qr = QRTicketService.generate(cardUid: '04A1B2C3D4', userId: 'u1');
       final result = QRTicketService.validate(qr);

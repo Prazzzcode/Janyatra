@@ -90,20 +90,27 @@ def calculate_fare(
     distance_km,
     user_type="regular",
     route=None,
+    concession_allowed=True,
 ):
-    """Returns (raw_fare, final_fare) for a distance already in kilometres."""
+    """Returns (raw_fare, final_fare) for a distance already in kilometres.
+
+    A student/senior concession is only applied when [concession_allowed] is
+    True. The settlement worker passes that flag as `kycStatus == 'verified'`,
+    so a passenger cannot get half-price fares by simply registering as a
+    student — their identity has to be verified first.
+    """
     base_fare = float(route["baseFare"]) if route else DEFAULT_BASE_FARE
     per_km_rate = float(route["perKmRate"]) if route else DEFAULT_PER_KM_RATE
 
     raw_fare = base_fare + (distance_km * per_km_rate)
-    multiplier = FARE_MULTIPLIERS.get(user_type, 1.0)
+    multiplier = FARE_MULTIPLIERS.get(user_type, 1.0) if concession_allowed else 1.0
     final_fare = float(_round_half_away_from_zero(raw_fare * multiplier))
 
     return raw_fare, final_fare
 
 
 def fare_for_trip(stops, routes, from_stop_id, to_stop_id, tap_in, tap_out,
-                  user_type="regular"):
+                  user_type="regular", concession_allowed=True):
     """The fare a completed trip should be charged.
 
     Prefers route distance; falls back to the straight line between the two tap
@@ -119,5 +126,7 @@ def fare_for_trip(stops, routes, from_stop_id, to_stop_id, tap_in, tap_out,
         )
         route = None
 
-    raw_fare, final_fare = calculate_fare(distance_km, user_type, route)
+    raw_fare, final_fare = calculate_fare(
+        distance_km, user_type, route, concession_allowed
+    )
     return distance_km, raw_fare, final_fare, route
