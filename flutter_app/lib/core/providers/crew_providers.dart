@@ -17,10 +17,16 @@ final currentPhoneProvider = Provider<String?>((ref) {
 
 /// Non-null when whoever just logged in is registered crew rather than a
 /// passenger. This is the switch that decides which app they see.
+///
+/// It also claims the crew seat: `watchCrewClaimed` stamps this login's uid onto
+/// the seeded `/crew/<phone>` record before handing it over, because every
+/// crew-gated rule keys off `/crew/<phone>/uid === auth.uid`. Without the claim
+/// the whole crew app is permission-denied.
 final crewMemberProvider = StreamProvider<CrewMember?>((ref) {
   final phone = ref.watch(currentPhoneProvider);
-  if (phone == null) return Stream.value(null);
-  return ref.watch(crewServiceProvider).watchCrewByPhone(phone);
+  final uid = ref.watch(authProvider).firebaseUser?.uid;
+  if (phone == null || uid == null) return Stream.value(null);
+  return ref.watch(crewServiceProvider).watchCrewClaimed(phone, uid);
 });
 
 /// The crew record for *this* session, with no stale data from the last one.

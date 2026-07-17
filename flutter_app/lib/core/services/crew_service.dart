@@ -84,6 +84,40 @@ class CrewService {
     await _db.child('crew/$phone/uid').set(uid);
   }
 
+  /// Like [watchCrewByPhone], but first stamps [uid] onto the seeded crew
+  /// record if it isn't already there.
+  ///
+  /// Every crew-gated security rule checks `/crew/<phone>/uid === auth.uid`, so
+  /// a record that still carries no uid (the state seed_data.py leaves it in)
+  /// makes the ENTIRE crew app permission-denied — shifts, the live board, card
+  /// check, everything. We withhold the record from the app until the claim has
+  /// actually landed: emitting a still-unclaimed record would let a screen open
+  /// a `/trips` or `/shifts` listener that the rules reject, and a rejected RTDB
+  /// listener never retries on its own.
+  Stream<CrewMember?> watchCrewClaimed(String phone, String uid) async* {
+    await for (final member in watchCrewByPhone(phone)) {
+      if (member == null) {
+        yield null;
+        continue;
+      }
+      if (member.uid == uid) {
+        yield member;
+        continue;
+      }
+      // First login (or a re-claim after signing in on a new account): claim
+      // the seat, then wait for watchCrewByPhone to re-fire with uid populated
+      // rather than emitting a record every downstream read would still reject.
+      try {
+        await claimCrewUid(phone, uid);
+      } catch (_) {
+        // The shipped rules permit this write, so a failure here is unexpected.
+        // Surface the record so the screen shows the real error instead of
+        // hanging on the splash forever.
+        yield member;
+      }
+    }
+  }
+
   // --------------------------------------------------------------- shifts
 
   Future<Shift> startShift(CrewMember crew, String busId) async {
