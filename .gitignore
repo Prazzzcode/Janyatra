@@ -36,6 +36,11 @@ firmware/*.bin
 firmware/*.elf
 firmware/src/secrets.h
 
+# Python (settlement worker, seeder, operator-claim script)
+scripts/.venv/
+scripts/__pycache__/
+**/*.pyc
+
 # IDE
 .idea/
 .vscode/
@@ -47,6 +52,7 @@ firmware/src/secrets.h
 Thumbs.db
 
 # Secrets - NEVER COMMIT
+**/operator_password.txt
 **/serviceAccountKey.json
 **/google-services.json
 **/GoogleService-Info.plist

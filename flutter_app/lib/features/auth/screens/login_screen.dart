@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../shared/widgets/primary_button.dart';
 import '../../../core/utils/validators.dart';
@@ -104,18 +103,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (!mounted) return;
     setState(() => _isLoading = false);
 
+    final auth = ref.read(authProvider);
+
     // A failed verifyPhoneNumber leaves an error on the auth state; navigating
     // regardless would strand the user on an OTP screen no code is coming to.
-    final error = ref.read(authProvider).error;
-    if (error != null) {
+    if (auth.error != null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error), backgroundColor: Colors.red),
+        SnackBar(content: Text(auth.error!), backgroundColor: Colors.red),
+      );
+      return;
+    }
+
+    // Only move on once Firebase has really sent a code (codeSent) or already
+    // signed the user in via Android auto-retrieval (firebaseUser). Otherwise
+    // the OTP screen would open with no verificationId to redeem.
+    if (!auth.codeSent && auth.firebaseUser == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not send the code. Please try again.'),
+          backgroundColor: Colors.red,
+        ),
       );
       return;
     }
 
     if (context.mounted) {
-      context.go(Uri(path: '/register', queryParameters: {'phone': phone}).toString());
+      context.go(
+        Uri(path: '/register', queryParameters: {'phone': phone}).toString(),
+      );
     }
   }
 }
