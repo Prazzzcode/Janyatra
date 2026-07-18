@@ -56,11 +56,14 @@ Thumbs.db
 **/serviceAccountKey.json
 **/google-services.json
 **/GoogleService-Info.plist
-**/firebase_config.dart
 **/.env
 **/.env.local
 
 # Generated
-flutter_app/lib/core/config/firebase_config.dart
+# NOTE: firebase_config.dart is intentionally committed. Firebase web config
+# (apiKey/appId/projectId) are public client identifiers, not secrets — the
+# security boundary is Firebase Security Rules. Android/iOS native config
+# (google-services.json / GoogleService-Info.plist) stays ignored above and is
+# generated per-machine via `flutterfire configure`.
 flutter_app/lib/generated/
 operator_dashboard/src/firebase-config.ts
